@@ -59,7 +59,7 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.4;
-  font-size: 13px;
+  font-size: 15px;
   -webkit-font-smoothing: antialiased;
   transition: background 0.2s, color 0.2s;
 }
@@ -72,11 +72,11 @@ body {
 }
 
 .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
   display: inline-block;
-  vertical-align: -0.15em;
+  vertical-align: -0.2em;
 }
 
 .btn .icon,
@@ -184,16 +184,43 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.1rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .brand p {
   margin: 1px 0 0;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--muted);
   font-weight: 400;
+}
+
+.side-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.settings-form {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-card {
+  max-width: 560px;
+}
+
+.settings-note {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
 .glow-soft {
@@ -230,24 +257,34 @@ body {
   flex-shrink: 0;
 }
 
+.mode-switch-4 {
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+
 .mode-btn {
   border: none;
   background: transparent;
   color: var(--muted);
-  padding: 6px 2px;
+  padding: 7px 2px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font: inherit;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0;
+  flex-direction: column;
 }
 
 .mode-btn .icon {
-  margin-right: 0.3em;
+  margin-right: 0;
+  margin-bottom: 2px;
+}
+
+.mode-btn span {
+  line-height: 1.1;
 }
 
 .mode-btn:hover {
@@ -278,8 +315,8 @@ body {
 }
 
 .block h2 {
-  margin: 0 0 6px;
-  font-size: 0.65rem;
+  margin: 0 0 8px;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -316,7 +353,7 @@ body {
 }
 
 .field span {
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--muted);
   display: inline-flex;
@@ -338,14 +375,14 @@ body {
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.92rem;
 }
 
 .field textarea {
   resize: none;
   font-family: var(--mono);
-  font-size: 0.72rem;
-  line-height: 1.35;
+  font-size: 0.88rem;
+  line-height: 1.4;
 }
 
 .field input:focus,
@@ -396,7 +433,7 @@ body {
 
 .panel-head h2 {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   display: inline-flex;
@@ -471,10 +508,10 @@ body {
 }
 
 .msg-bubble {
-  padding: 7px 11px;
+  padding: 9px 13px;
   border-radius: 10px;
-  font-size: 0.85rem;
-  line-height: 1.45;
+  font-size: 0.98rem;
+  line-height: 1.5;
   word-break: break-word;
 }
 
@@ -505,7 +542,7 @@ body {
 }
 
 .msg-bubble .md {
-  font-size: 0.85rem;
+  font-size: 0.98rem;
   line-height: 1.5;
 }
 
@@ -640,7 +677,7 @@ body {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.98rem;
 }
 
 .composer-row textarea:focus {
@@ -741,7 +778,7 @@ body {
   padding: 6px 10px;
   font: inherit;
   font-weight: 500;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   cursor: pointer;
   transition: background 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.15s;
   display: inline-flex;
@@ -812,8 +849,8 @@ body {
 }
 
 .btn-sm {
-  padding: 3px 7px;
-  font-size: 0.68rem;
+  padding: 4px 8px;
+  font-size: 0.8rem;
 }
 
 .btn-block {
@@ -922,7 +959,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-family: var(--font);
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   line-height: 1.5;
   word-break: break-word;
   overflow: auto;

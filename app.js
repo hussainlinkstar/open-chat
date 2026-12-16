@@ -558,14 +558,18 @@
     });
 
     document.querySelectorAll("[data-config]").forEach((block) => {
+      const cfg = block.getAttribute("data-config");
       const show =
-        mode === "history"
-          ? false
-          : block.getAttribute("data-config") === mode;
+        mode === "history" ? false : cfg === mode;
       block.hidden = !show;
     });
 
-    els.shell.classList.remove("mode-chat", "mode-video", "mode-history");
+    els.shell.classList.remove(
+      "mode-chat",
+      "mode-video",
+      "mode-history",
+      "mode-settings"
+    );
     els.shell.classList.add(`mode-${mode}`);
 
     if (mode === "history") renderHistory();
