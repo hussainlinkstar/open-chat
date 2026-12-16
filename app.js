@@ -4,13 +4,13 @@
   const STORAGE_HISTORY = "openchat_history";
   const STORAGE_LEFT = "openchat_left_w";
   const STORAGE_RIGHT = "openchat_right_w";
-  const MIN_LEFT = 180;
-  const MAX_LEFT = 520;
-  const MIN_RIGHT = 220;
-  const MAX_RIGHT = 700;
-  const MIN_CENTER = 280;
-  const DEFAULT_LEFT = 280;
-  const DEFAULT_RIGHT = 360;
+  const MIN_LEFT = 160;
+  const MAX_LEFT = 480;
+  const MIN_RIGHT = 200;
+  const MAX_RIGHT = 640;
+  const MIN_CENTER = 260;
+  const DEFAULT_LEFT = 240;
+  const DEFAULT_RIGHT = 300;
 
   const $ = (id) => document.getElementById(id);
 
@@ -593,7 +593,7 @@
   function renderChatThread() {
     if (!conversation.length) {
       els.chatThread.innerHTML =
-        '<p class="chat-empty">Start chatting — your messages left, replies right.</p>';
+        '<p class="chat-empty">Send a message to start</p>';
       return;
     }
 

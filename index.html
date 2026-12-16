@@ -51,8 +51,8 @@
             <input type="number" id="chatTemp" min="0" max="2" step="0.1" value="0.7" />
           </label>
           <label class="field">
-            <span>System prompt</span>
-            <textarea id="systemPrompt" rows="3">You are a helpful assistant.</textarea>
+            <span>System</span>
+            <textarea id="systemPrompt" rows="2">You are a helpful assistant.</textarea>
           </label>
         </section>
 
@@ -89,7 +89,7 @@
         </section>
 
         <section class="block block-actions">
-          <button type="button" id="btnDownloadLog" class="btn btn-secondary btn-block">Download history.log</button>
+          <button type="button" id="btnDownloadLog" class="btn btn-secondary btn-block">Export log</button>
           <button type="button" id="btnClearHistory" class="btn btn-ghost btn-block">Clear history</button>
         </section>
       </div>
@@ -117,7 +117,7 @@
           </div>
         </header>
         <div id="chatThread" class="chat-thread" aria-live="polite">
-          <p class="chat-empty">Start chatting — your messages left, replies right.</p>
+          <p class="chat-empty">Send a message to start</p>
         </div>
         <div class="chat-composer">
           <div class="attach-bar">
