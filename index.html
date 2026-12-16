@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="open-chat.css" />
 </head>
 <body>
-  <div class="shell">
+  <div class="shell" id="shell">
     <!-- LEFT: Config -->
     <aside class="col col-config">
       <div class="brand">
@@ -94,22 +94,28 @@
 
     <!-- CENTER: Prompt / chat -->
     <main class="col col-center">
-      <div id="panel-chat" class="center-panel active">
+      <div id="panel-chat" class="center-panel active chat-panel">
         <header class="panel-head">
           <h2>Chat</h2>
+          <div class="panel-head-actions">
+            <span id="chatTyping" class="status" hidden>typing…</span>
+            <button type="button" id="btnClearChat" class="btn btn-ghost btn-sm">Clear chat</button>
+            <button type="button" id="btnSaveChat" class="btn btn-secondary btn-sm" disabled>Save</button>
+          </div>
         </header>
-        <label class="field field-grow">
-          <span>Your prompt</span>
-          <textarea id="chatPrompt" placeholder="Write your prompt…"></textarea>
-        </label>
-        <div class="attach-bar">
-          <input type="file" id="chatFiles" multiple accept="image/*,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.log" hidden />
-          <button type="button" id="btnAttachChat" class="btn btn-secondary">Attach file</button>
-          <div id="chatAttachList" class="attach-list" aria-live="polite"></div>
+        <div id="chatThread" class="chat-thread" aria-live="polite">
+          <p class="chat-empty">Start chatting — your messages left, replies right.</p>
         </div>
-        <div class="actions">
-          <button type="button" id="btnSendChat" class="btn btn-primary">Send</button>
-          <button type="button" id="btnSaveChat" class="btn btn-secondary" disabled>Save</button>
+        <div class="chat-composer">
+          <div class="attach-bar">
+            <input type="file" id="chatFiles" multiple accept="image/*,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.log" hidden />
+            <button type="button" id="btnAttachChat" class="btn btn-secondary btn-sm">Attach</button>
+            <div id="chatAttachList" class="attach-list" aria-live="polite"></div>
+          </div>
+          <div class="composer-row">
+            <textarea id="chatPrompt" rows="2" placeholder="Message…"></textarea>
+            <button type="button" id="btnSendChat" class="btn btn-primary">Send</button>
+          </div>
         </div>
       </div>
 

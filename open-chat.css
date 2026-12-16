@@ -41,6 +41,14 @@ body {
   overflow: hidden;
 }
 
+.shell.mode-chat {
+  grid-template-columns: var(--left) 1fr;
+}
+
+.shell.mode-chat .col-response {
+  display: none;
+}
+
 .col {
   min-height: 0;
   min-width: 0;
@@ -239,6 +247,136 @@ body {
 
 .field-grow {
   display: flex;
+}
+
+/* —— Chat bubbles —— */
+.chat-panel {
+  gap: 0;
+}
+
+.panel-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 4px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-empty {
+  margin: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.msg {
+  display: flex;
+  max-width: 78%;
+}
+
+.msg-user {
+  align-self: flex-start;
+  justify-content: flex-start;
+}
+
+.msg-assistant {
+  align-self: flex-end;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.msg-bubble {
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg-user .msg-bubble {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  color: var(--text);
+}
+
+.msg-assistant .msg-bubble {
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.msg-assistant.msg-error .msg-bubble {
+  background: #5a2a2e;
+  border: 1px solid var(--error);
+}
+
+.msg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.msg-meta img {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+
+.msg-pending .msg-bubble {
+  opacity: 0.75;
+}
+
+.chat-composer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.composer-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.composer-row textarea {
+  flex: 1;
+  min-height: 44px;
+  max-height: 120px;
+  resize: none;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.composer-row textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.composer-row .btn-primary {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 18px;
 }
 
 .attach-bar {

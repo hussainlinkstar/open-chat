@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
 
   const els = {
+    shell: $("shell"),
     apiKey: $("apiKey"),
     baseUrl: $("baseUrl"),
     btnToggleToken: $("btnToggleToken"),
@@ -15,11 +16,14 @@
     chatTemp: $("chatTemp"),
     systemPrompt: $("systemPrompt"),
     chatPrompt: $("chatPrompt"),
+    chatThread: $("chatThread"),
+    chatTyping: $("chatTyping"),
     chatFiles: $("chatFiles"),
     btnAttachChat: $("btnAttachChat"),
     chatAttachList: $("chatAttachList"),
     btnSendChat: $("btnSendChat"),
     btnSaveChat: $("btnSaveChat"),
+    btnClearChat: $("btnClearChat"),
     videoModel: $("videoModel"),
     videoDuration: $("videoDuration"),
     videoResolution: $("videoResolution"),
@@ -43,6 +47,8 @@
   let lastVideoPayload = null;
   let chatAttachments = [];
   let videoAttachments = [];
+  /** @type {{role:string, content:any, display:string, images?:string[], error?:boolean, pending?:boolean}[]} */
+  let conversation = [];
 
   const MAX_FILE_BYTES = 8 * 1024 * 1024;
   const TEXT_EXT = /\.(txt|md|json|csv|js|ts|tsx|jsx|py|html|css|log|xml|yml|yaml)$/i;
@@ -268,7 +274,51 @@
       block.hidden = !show;
     });
 
+    els.shell.classList.remove("mode-chat", "mode-video", "mode-history");
+    els.shell.classList.add(`mode-${mode}`);
+
     if (mode === "history") renderHistory();
+  }
+
+  function displayTextFromContent(content) {
+    if (typeof content === "string") return content;
+    if (Array.isArray(content)) {
+      return content
+        .map((part) => {
+          if (typeof part === "string") return part;
+          if (part?.type === "text") return part.text || "";
+          if (part?.type === "image_url") return "[image]";
+          return "";
+        })
+        .filter(Boolean)
+        .join("\n");
+    }
+    return pretty(content);
+  }
+
+  function renderChatThread() {
+    if (!conversation.length) {
+      els.chatThread.innerHTML =
+        '<p class="chat-empty">Start chatting — your messages left, replies right.</p>';
+      return;
+    }
+
+    els.chatThread.innerHTML = conversation
+      .map((msg) => {
+        const role = msg.role === "assistant" ? "assistant" : "user";
+        const err = msg.error ? " msg-error" : "";
+        const pending = msg.pending ? " msg-pending" : "";
+        const images = (msg.images || [])
+          .map((src) => `<img src="${src}" alt="" />`)
+          .join("");
+        const meta = images ? `<div class="msg-meta">${images}</div>` : "";
+        return `<div class="msg msg-${role}${err}${pending}">
+          <div class="msg-bubble">${escapeHtml(msg.display || "")}${meta}</div>
+        </div>`;
+      })
+      .join("");
+
+    els.chatThread.scrollTop = els.chatThread.scrollHeight;
   }
 
   document.querySelectorAll(".mode-btn").forEach((btn) => {
@@ -331,24 +381,43 @@
     renderAttachList(els.videoAttachList, videoAttachments, removeVideoAttach);
   });
 
-  els.btnSendChat.addEventListener("click", async () => {
+  async function sendChat() {
     const prompt = els.chatPrompt.value.trim();
     if (!prompt && !chatAttachments.length) {
       alert("Enter a prompt or attach a file.");
       return;
     }
 
-    els.btnSendChat.disabled = true;
-    els.btnSaveChat.disabled = true;
-    setStatus("Sending…", "pending");
-    setResponse("…");
-    showVideoLink(null);
-
     const userContent = buildChatUserContent(
       prompt || "Please review the attached file(s).",
       chatAttachments
     );
     const attachNames = chatAttachments.map((a) => a.name);
+    const imageUrls = chatAttachments
+      .filter((a) => a.kind === "image")
+      .map((a) => a.dataUrl);
+
+    conversation.push({
+      role: "user",
+      content: userContent,
+      display: displayTextFromContent(userContent),
+      images: imageUrls,
+    });
+    conversation.push({
+      role: "assistant",
+      content: "",
+      display: "…",
+      pending: true,
+    });
+    renderChatThread();
+
+    els.chatPrompt.value = "";
+    chatAttachments = [];
+    renderAttachList(els.chatAttachList, chatAttachments, removeChatAttach);
+
+    els.btnSendChat.disabled = true;
+    els.btnSaveChat.disabled = true;
+    els.chatTyping.hidden = false;
 
     const payload = {
       model: els.chatModel.value.trim() || "openrouter/free",
@@ -358,7 +427,9 @@
           content:
             els.systemPrompt.value.trim() || "You are a helpful assistant.",
         },
-        { role: "user", content: userContent },
+        ...conversation
+          .filter((m) => !m.pending && !m.error)
+          .map((m) => ({ role: m.role, content: m.content })),
       ],
       temperature: Number(els.chatTemp.value) || 0.7,
     };
@@ -373,19 +444,23 @@
         data?.choices?.[0]?.message?.content ??
         data?.choices?.[0]?.text ??
         pretty(data);
+      const display =
+        typeof content === "string" ? content : pretty(content);
+
+      conversation = conversation.filter((m) => !m.pending);
+      conversation.push({
+        role: "assistant",
+        content: display,
+        display,
+      });
+      renderChatThread();
 
       lastChatPayload = {
         type: "chat",
         request: payload,
         response: data,
-        display: typeof content === "string" ? content : pretty(content),
+        display,
       };
-
-      setResponse(lastChatPayload.display);
-      setStatus(
-        attachNames.length ? `OK · ${attachNames.length} file(s)` : "OK",
-        "ok"
-      );
       els.btnSaveChat.disabled = false;
 
       addHistory({
@@ -393,13 +468,20 @@
         prompt: prompt || "(attachment only)",
         attachments: attachNames,
         model: payload.model,
-        response: lastChatPayload.display,
+        response: display,
         raw: data,
       });
     } catch (err) {
       const detail = err.body ? pretty(err.body) : err.message;
-      setResponse(detail);
-      setStatus("Error", "error");
+      conversation = conversation.filter((m) => !m.pending);
+      conversation.push({
+        role: "assistant",
+        content: detail,
+        display: detail,
+        error: true,
+      });
+      renderChatThread();
+
       lastChatPayload = {
         type: "chat",
         request: payload,
@@ -418,22 +500,48 @@
       });
     } finally {
       els.btnSendChat.disabled = false;
+      els.chatTyping.hidden = true;
     }
+  }
+
+  els.btnSendChat.addEventListener("click", () => sendChat());
+
+  els.chatPrompt.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendChat();
+    }
+  });
+
+  els.btnClearChat.addEventListener("click", () => {
+    if (conversation.length && !confirm("Clear this chat?")) return;
+    conversation = [];
+    lastChatPayload = null;
+    els.btnSaveChat.disabled = true;
+    renderChatThread();
   });
 
   els.btnSaveChat.addEventListener("click", () => {
     if (!lastChatPayload) return;
     addHistory({
       type: "chat",
-      prompt:
-        lastChatPayload.request?.messages?.find((m) => m.role === "user")
-          ?.content || "",
+      prompt: conversation
+        .filter((m) => m.role === "user")
+        .map((m) => m.display)
+        .join("\n---\n"),
       model: lastChatPayload.request?.model,
       response: lastChatPayload.display,
       raw: lastChatPayload.response,
       savedManually: true,
     });
-    setStatus("Saved to history", "ok");
+    els.chatTyping.hidden = false;
+    els.chatTyping.textContent = "saved";
+    els.chatTyping.className = "status status-ok";
+    setTimeout(() => {
+      els.chatTyping.hidden = true;
+      els.chatTyping.textContent = "typing…";
+      els.chatTyping.className = "status";
+    }, 1200);
   });
 
   function extractVideoUrl(data) {
