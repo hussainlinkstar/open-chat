@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="open-chat.css" />
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 </head>
 <body>
   <div class="shell" id="shell">
@@ -110,7 +111,7 @@
         </div>
         <div class="chat-composer">
           <div class="attach-bar">
-            <input type="file" id="chatFiles" multiple accept="image/*,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.log" hidden />
+            <input type="file" id="chatFiles" multiple hidden />
             <button type="button" id="btnAttachChat" class="btn btn-secondary btn-sm">Attach</button>
             <div id="chatAttachList" class="attach-list" aria-live="polite"></div>
           </div>

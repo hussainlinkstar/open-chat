@@ -50,8 +50,39 @@
   /** @type {{role:string, content:any, display:string, images?:string[], error?:boolean, pending?:boolean}[]} */
   let conversation = [];
 
-  const MAX_FILE_BYTES = 8 * 1024 * 1024;
-  const TEXT_EXT = /\.(txt|md|json|csv|js|ts|tsx|jsx|py|html|css|log|xml|yml|yaml)$/i;
+  const MAX_FILE_BYTES = 20 * 1024 * 1024;
+  const TEXT_EXT =
+    /\.(txt|md|markdown|json|csv|js|ts|tsx|jsx|py|html|css|log|xml|yml|yaml|sql|sh|bat|ps1|env|ini|cfg|conf|rtf)$/i;
+  const PDF_EXT = /\.pdf$/i;
+  const DOCX_EXT = /\.docx$/i;
+  const DOC_EXT = /\.doc$/i;
+
+  function mimeFromName(name, fallback) {
+    const n = name.toLowerCase();
+    if (n.endsWith(".pdf")) return "application/pdf";
+    if (n.endsWith(".docx"))
+      return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    if (n.endsWith(".doc")) return "application/msword";
+    if (n.endsWith(".png")) return "image/png";
+    if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+    if (n.endsWith(".gif")) return "image/gif";
+    if (n.endsWith(".webp")) return "image/webp";
+    if (n.endsWith(".txt")) return "text/plain";
+    if (n.endsWith(".json")) return "application/json";
+    if (n.endsWith(".csv")) return "text/csv";
+    return fallback || "application/octet-stream";
+  }
+
+  function ensureDataUrl(dataUrl, mime) {
+    if (typeof dataUrl !== "string") return dataUrl;
+    if (dataUrl.startsWith("data:") && mime && dataUrl.startsWith("data:application/octet-stream")) {
+      return `data:${mime};base64,${dataUrl.split(",")[1] || ""}`;
+    }
+    if (!dataUrl.startsWith("data:") && mime) {
+      return `data:${mime};base64,${dataUrl}`;
+    }
+    return dataUrl;
+  }
 
   function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -71,35 +102,109 @@
     });
   }
 
+  function readFileAsArrayBuffer(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("Read failed"));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  async function extractDocxText(file) {
+    if (typeof mammoth === "undefined") return null;
+    const buffer = await readFileAsArrayBuffer(file);
+    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+    return (result && result.value ? result.value : "").trim();
+  }
+
+  function fileBadge(item) {
+    if (item.kind === "image") return "";
+    if (PDF_EXT.test(item.name)) return "PDF";
+    if (DOCX_EXT.test(item.name)) return "DOCX";
+    if (DOC_EXT.test(item.name)) return "DOC";
+    const ext = item.name.includes(".")
+      ? item.name.split(".").pop().toUpperCase().slice(0, 5)
+      : "FILE";
+    return ext || "FILE";
+  }
+
   async function fileToAttachment(file) {
     if (file.size > MAX_FILE_BYTES) {
-      throw new Error(`${file.name} is larger than 8MB`);
+      throw new Error(`${file.name} is larger than 20MB`);
     }
-    const isImage = file.type.startsWith("image/");
-    const isText = !isImage && (file.type.startsWith("text/") || TEXT_EXT.test(file.name));
+
+    const mime = mimeFromName(file.name, file.type || "application/octet-stream");
+    const isImage =
+      mime.startsWith("image/") ||
+      /^image\//.test(file.type) ||
+      /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name);
+    const isText =
+      !isImage &&
+      (file.type.startsWith("text/") ||
+        mime.startsWith("text/") ||
+        TEXT_EXT.test(file.name));
+    const isPdf = mime === "application/pdf" || PDF_EXT.test(file.name);
+    const isDocx =
+      DOCX_EXT.test(file.name) ||
+      mime.includes("wordprocessingml");
+    const isDoc = DOC_EXT.test(file.name) && !DOCX_EXT.test(file.name);
+
     if (isImage) {
-      const dataUrl = await readFileAsDataUrl(file);
+      const dataUrl = ensureDataUrl(await readFileAsDataUrl(file), mime);
       return {
         id: crypto.randomUUID(),
         name: file.name,
-        type: file.type || "image/*",
+        type: mime,
         kind: "image",
         size: file.size,
         dataUrl,
       };
     }
+
     if (isText) {
       const text = await readFileAsText(file);
       return {
         id: crypto.randomUUID(),
         name: file.name,
-        type: file.type || "text/plain",
+        type: mime,
         kind: "text",
         size: file.size,
         text,
       };
     }
-    throw new Error(`${file.name}: only images or text files are supported`);
+
+    // DOCX: extract text when possible, also keep binary for API file part
+    if (isDocx) {
+      let text = null;
+      try {
+        text = await extractDocxText(file);
+      } catch {
+        text = null;
+      }
+      const dataUrl = ensureDataUrl(await readFileAsDataUrl(file), mime);
+      return {
+        id: crypto.randomUUID(),
+        name: file.name,
+        type: mime,
+        kind: "file",
+        size: file.size,
+        dataUrl,
+        text: text || undefined,
+      };
+    }
+
+    // PDF, DOC, and any other binary → OpenRouter file part
+    const dataUrl = ensureDataUrl(await readFileAsDataUrl(file), mime);
+    return {
+      id: crypto.randomUUID(),
+      name: file.name,
+      type: mime,
+      kind: "file",
+      size: file.size,
+      dataUrl,
+      note: isPdf ? "pdf" : isDoc ? "doc" : "binary",
+    };
   }
 
   function renderAttachList(container, items, onRemove) {
@@ -112,7 +217,7 @@
         const thumb =
           item.kind === "image" && item.dataUrl
             ? `<img src="${item.dataUrl}" alt="" />`
-            : "";
+            : `<em class="attach-badge">${escapeHtml(fileBadge(item))}</em>`;
         return `<div class="attach-chip" data-id="${item.id}">
           ${thumb}
           <span title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
@@ -129,24 +234,45 @@
   function buildChatUserContent(prompt, attachments) {
     const images = attachments.filter((a) => a.kind === "image");
     const texts = attachments.filter((a) => a.kind === "text");
-    let text = prompt;
+    const files = attachments.filter((a) => a.kind === "file");
+
+    let text = prompt || "Please review the attached file(s).";
     if (texts.length) {
-      const blocks = texts
+      text += texts
         .map(
           (t) =>
-            `\n\n--- Attached file: ${t.name} ---\n${String(t.text).slice(0, 80000)}`
+            `\n\n--- Attached file: ${t.name} ---\n${String(t.text).slice(0, 100000)}`
         )
         .join("");
-      text += blocks;
     }
-    if (!images.length) return text;
-    return [
-      { type: "text", text },
-      ...images.map((img) => ({
+    // DOCX extracted text as extra context
+    files
+      .filter((f) => f.text)
+      .forEach((f) => {
+        text += `\n\n--- Extracted text from ${f.name} ---\n${String(f.text).slice(0, 100000)}`;
+      });
+
+    const parts = [{ type: "text", text }];
+
+    images.forEach((img) => {
+      parts.push({
         type: "image_url",
         image_url: { url: img.dataUrl },
-      })),
-    ];
+      });
+    });
+
+    files.forEach((f) => {
+      parts.push({
+        type: "file",
+        file: {
+          filename: f.name,
+          file_data: f.dataUrl,
+        },
+      });
+    });
+
+    if (parts.length === 1) return parts[0].text;
+    return parts;
   }
 
   function loadSettings() {
