@@ -262,7 +262,12 @@
         <h2><svg class="icon glow-icon"><use href="#i-reply"></use></svg> Response</h2>
         <span id="responseStatus" class="status"></span>
       </header>
+      <div id="responseMeta" class="response-meta" hidden></div>
       <div id="responseBox" class="response-box md" aria-live="polite">—</div>
+      <details id="responseReasoning" class="response-reasoning" hidden>
+        <summary>Model reasoning (optional)</summary>
+        <div id="responseReasoningBody" class="response-reasoning-body md"></div>
+      </details>
       <div id="videoLinkWrap" class="video-link" hidden>
         <a id="videoDownloadLink" href="#" target="_blank" rel="noopener">
           <svg class="icon"><use href="#i-download"></use></svg> Open / download video

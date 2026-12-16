@@ -48,7 +48,10 @@
     btnCheckStatus: $("btnCheckStatus"),
     btnSaveVideo: $("btnSaveVideo"),
     responseStatus: $("responseStatus"),
+    responseMeta: $("responseMeta"),
     responseBox: $("responseBox"),
+    responseReasoning: $("responseReasoning"),
+    responseReasoningBody: $("responseReasoningBody"),
     videoLinkWrap: $("videoLinkWrap"),
     videoDownloadLink: $("videoDownloadLink"),
     historyList: $("historyList"),
@@ -480,27 +483,179 @@
       "status" + (kind ? ` status-${kind}` : "");
   }
 
-  function setResponse(text) {
-    const value = text == null || text === "" ? "—" : String(text);
-    if (value === "—" || value === "…") {
-      els.responseBox.textContent = value;
-      return;
+  function clearResponseExtras() {
+    if (els.responseMeta) {
+      els.responseMeta.hidden = true;
+      els.responseMeta.textContent = "";
     }
-    // Pretty JSON stays readable in a fenced code block
-    let source = value;
-    const trimmed = value.trim();
-    if (
-      (trimmed.startsWith("{") || trimmed.startsWith("[")) &&
-      !trimmed.includes("\n```")
-    ) {
-      try {
-        JSON.parse(trimmed);
-        source = "```json\n" + pretty(JSON.parse(trimmed)) + "\n```";
-      } catch {
-        /* keep as-is */
+    if (els.responseReasoning) {
+      els.responseReasoning.hidden = true;
+      els.responseReasoning.open = false;
+    }
+    if (els.responseReasoningBody) {
+      els.responseReasoningBody.innerHTML = "";
+    }
+  }
+
+  /** Pull human-readable answer out of OpenRouter / OpenAI-style payloads. */
+  function extractAssistantReply(data) {
+    if (data == null) return { answer: "", reasoning: "", meta: null };
+
+    if (typeof data === "string") {
+      const trimmed = data.trim();
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        try {
+          return extractAssistantReply(JSON.parse(trimmed));
+        } catch {
+          return { answer: data, reasoning: "", meta: null };
+        }
+      }
+      return { answer: data, reasoning: "", meta: null };
+    }
+
+    if (typeof data !== "object") {
+      return { answer: String(data), reasoning: "", meta: null };
+    }
+
+    // Error shapes
+    if (data.error) {
+      const msg =
+        data.error.message ||
+        data.error.code ||
+        (typeof data.error === "string" ? data.error : pretty(data.error));
+      return { answer: msg, reasoning: "", meta: null, error: true };
+    }
+
+    const choice = data.choices?.[0];
+    const message = choice?.message || choice?.delta || {};
+    let answer =
+      message.content ??
+      choice?.text ??
+      data.output_text ??
+      data.response ??
+      "";
+
+    if (Array.isArray(answer)) {
+      answer = answer
+        .map((part) => {
+          if (typeof part === "string") return part;
+          if (part?.type === "text") return part.text || "";
+          return "";
+        })
+        .filter(Boolean)
+        .join("\n");
+    }
+
+    if (answer && typeof answer !== "string") {
+      answer = pretty(answer);
+    }
+
+    const reasoning =
+      (typeof message.reasoning === "string" && message.reasoning) ||
+      (typeof message.reasoning_content === "string" &&
+        message.reasoning_content) ||
+      (Array.isArray(message.reasoning_details) &&
+        message.reasoning_details
+          .map((d) => d?.text || d?.content || "")
+          .filter(Boolean)
+          .join("\n\n")) ||
+      "";
+
+    // If model only returned reasoning, show a short note + use reasoning as fallback
+    if (!String(answer || "").trim() && reasoning) {
+      answer =
+        "_Model returned reasoning only — final answer was empty. See reasoning below._";
+    }
+
+    // Still nothing useful — don't dump giant JSON; show a short summary
+    if (!String(answer || "").trim()) {
+      if (data.id || data.model) {
+        answer = `_No text content in this response._\n\nModel: \`${data.model || "—"}\`\nID: \`${data.id || "—"}\``;
+      } else {
+        answer = "_Empty response._";
       }
     }
-    els.responseBox.innerHTML = renderMarkdown(source);
+
+    const usage = data.usage || {};
+    const meta = {
+      model: data.model || data.provider || "",
+      id: data.id || "",
+      tokens: usage.total_tokens || null,
+      finish: choice?.finish_reason || choice?.native_finish_reason || "",
+    };
+
+    return { answer: String(answer), reasoning: String(reasoning || ""), meta };
+  }
+
+  function isChatCompletion(data) {
+    return (
+      data &&
+      typeof data === "object" &&
+      Array.isArray(data.choices) &&
+      data.choices.length > 0
+    );
+  }
+
+  function setResponse(textOrData, options = {}) {
+    clearResponseExtras();
+
+    if (textOrData == null || textOrData === "" || textOrData === "—") {
+      els.responseBox.textContent = "—";
+      return;
+    }
+    if (textOrData === "…") {
+      els.responseBox.textContent = "…";
+      return;
+    }
+
+    let payload = textOrData;
+    if (typeof textOrData === "string") {
+      const trimmed = textOrData.trim();
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (isChatCompletion(parsed) || parsed.error) {
+            payload = parsed;
+          }
+        } catch {
+          /* keep string */
+        }
+      }
+    }
+
+    if (isChatCompletion(payload) || (payload && payload.error)) {
+      const extracted = extractAssistantReply(payload);
+      const answer = options.answerOverride || extracted.answer;
+      const reasoning = options.reasoning ?? extracted.reasoning;
+      const meta = options.meta || extracted.meta;
+
+      els.responseBox.innerHTML = renderMarkdown(answer);
+
+      if (meta && (meta.model || meta.tokens)) {
+        const bits = [];
+        if (meta.model) bits.push(meta.model);
+        if (meta.tokens != null) bits.push(`${meta.tokens} tokens`);
+        if (meta.finish) bits.push(meta.finish);
+        els.responseMeta.hidden = false;
+        els.responseMeta.textContent = bits.join(" · ");
+      }
+
+      if (reasoning && String(reasoning).trim()) {
+        els.responseReasoning.hidden = false;
+        els.responseReasoningBody.innerHTML = renderMarkdown(reasoning);
+      }
+      return;
+    }
+
+    // Plain markdown / video JSON / other text
+    if (typeof payload === "string") {
+      els.responseBox.innerHTML = renderMarkdown(payload);
+      return;
+    }
+
+    els.responseBox.innerHTML = renderMarkdown(
+      "```json\n" + pretty(payload) + "\n```"
+    );
   }
 
   function pretty(data) {
@@ -756,6 +911,9 @@
     els.btnSendChat.disabled = true;
     els.btnSaveChat.disabled = true;
     els.chatTyping.hidden = false;
+    setResponse("…");
+    setStatus("Sending…", "pending");
+    showVideoLink(null);
 
     const payload = {
       model: els.chatModel.value.trim() || "openrouter/free",
@@ -778,12 +936,8 @@
         body: payload,
       });
 
-      const content =
-        data?.choices?.[0]?.message?.content ??
-        data?.choices?.[0]?.text ??
-        pretty(data);
-      const display =
-        typeof content === "string" ? content : pretty(content);
+      const extracted = extractAssistantReply(data);
+      const display = extracted.answer;
 
       conversation = conversation.filter((m) => !m.pending);
       conversation.push({
@@ -792,6 +946,8 @@
         display,
       });
       renderChatThread();
+      setResponse(data);
+      setStatus("OK", "ok");
 
       lastChatPayload = {
         type: "chat",
@@ -805,12 +961,14 @@
         type: "chat",
         prompt: prompt || "(attachment only)",
         attachments: attachNames,
-        model: payload.model,
+        model: payload.model || data.model,
         response: display,
         raw: data,
       });
     } catch (err) {
-      const detail = err.body ? pretty(err.body) : err.message;
+      const detail = err.body
+        ? extractAssistantReply(err.body).answer || pretty(err.body)
+        : err.message;
       conversation = conversation.filter((m) => !m.pending);
       conversation.push({
         role: "assistant",
@@ -819,6 +977,8 @@
         error: true,
       });
       renderChatThread();
+      setResponse(err.body || detail);
+      setStatus("Error", "error");
 
       lastChatPayload = {
         type: "chat",
@@ -1120,12 +1280,15 @@
       return;
     }
     if (action === "view") {
-      const text =
-        typeof item.response === "string"
-          ? item.response
-          : pretty(item.response || item);
-      setResponse(text);
-      setStatus(item.error ? "History · error" : "History", item.error ? "error" : "ok");
+      if (item.raw && isChatCompletion(item.raw)) {
+        setResponse(item.raw);
+      } else {
+        setResponse(item.response || item.raw || item);
+      }
+      setStatus(
+        item.error ? "History · error" : "History",
+        item.error ? "error" : "ok"
+      );
     }
   });
 
