@@ -209,7 +209,26 @@
   }
 
   function setResponse(text) {
-    els.responseBox.textContent = text;
+    const value = text == null || text === "" ? "—" : String(text);
+    if (value === "—" || value === "…") {
+      els.responseBox.textContent = value;
+      return;
+    }
+    // Pretty JSON stays readable in a fenced code block
+    let source = value;
+    const trimmed = value.trim();
+    if (
+      (trimmed.startsWith("{") || trimmed.startsWith("[")) &&
+      !trimmed.includes("\n```")
+    ) {
+      try {
+        JSON.parse(trimmed);
+        source = "```json\n" + pretty(JSON.parse(trimmed)) + "\n```";
+      } catch {
+        /* keep as-is */
+      }
+    }
+    els.responseBox.innerHTML = renderMarkdown(source);
   }
 
   function pretty(data) {
