@@ -55,6 +55,8 @@
     videoLinkWrap: $("videoLinkWrap"),
     videoDownloadLink: $("videoDownloadLink"),
     historyList: $("historyList"),
+    apiLoading: $("apiLoading"),
+    apiLoadingText: $("apiLoadingText"),
   };
 
   let lastChatPayload = null;
@@ -477,10 +479,33 @@
     );
   }
 
+  function setLoading(on, message) {
+    if (!els.apiLoading) return;
+    if (on) {
+      els.apiLoading.hidden = false;
+      els.apiLoading.setAttribute("aria-busy", "true");
+      if (els.apiLoadingText) {
+        els.apiLoadingText.textContent = message || "Loading…";
+      }
+      els.shell.classList.add("is-loading");
+      document.body.classList.add("api-pending");
+    } else {
+      els.apiLoading.hidden = true;
+      els.apiLoading.setAttribute("aria-busy", "false");
+      els.shell.classList.remove("is-loading");
+      document.body.classList.remove("api-pending");
+    }
+  }
+
   function setStatus(text, kind) {
     els.responseStatus.textContent = text || "";
     els.responseStatus.className =
       "status" + (kind ? ` status-${kind}` : "");
+    if (kind === "pending") {
+      setLoading(true, text || "Loading…");
+    } else {
+      setLoading(false);
+    }
   }
 
   function clearResponseExtras() {

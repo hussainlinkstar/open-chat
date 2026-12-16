@@ -40,6 +40,14 @@
   </svg>
 
   <div class="shell" id="shell">
+    <div id="apiLoading" class="api-loading" hidden aria-live="assertive" aria-busy="true">
+      <span class="api-loading-bar" aria-hidden="true"></span>
+      <div class="api-loading-inner glow-soft">
+        <span class="api-loading-spinner" aria-hidden="true"></span>
+        <span id="apiLoadingText">Loading…</span>
+      </div>
+    </div>
+
     <!-- LEFT: Config -->
     <aside class="col col-config">
       <div class="brand">
