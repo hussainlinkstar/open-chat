@@ -50,7 +50,6 @@
   /** @type {{role:string, content:any, display:string, images?:string[], error?:boolean, pending?:boolean}[]} */
   let conversation = [];
 
-  const MAX_FILE_BYTES = 20 * 1024 * 1024;
   const TEXT_EXT =
     /\.(txt|md|markdown|json|csv|js|ts|tsx|jsx|py|html|css|log|xml|yml|yaml|sql|sh|bat|ps1|env|ini|cfg|conf|rtf)$/i;
   const PDF_EXT = /\.pdf$/i;
@@ -130,10 +129,6 @@
   }
 
   async function fileToAttachment(file) {
-    if (file.size > MAX_FILE_BYTES) {
-      throw new Error(`${file.name} is larger than 20MB`);
-    }
-
     const mime = mimeFromName(file.name, file.type || "application/octet-stream");
     const isImage =
       mime.startsWith("image/") ||
