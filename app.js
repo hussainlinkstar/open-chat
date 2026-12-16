@@ -296,6 +296,27 @@
     return pretty(content);
   }
 
+  function renderMarkdown(text) {
+    const raw = String(text || "");
+    if (typeof marked === "undefined") {
+      return `<p>${escapeHtml(raw)}</p>`;
+    }
+    if (marked.setOptions) {
+      marked.setOptions({
+        gfm: true,
+        breaks: true,
+      });
+    }
+    const html =
+      typeof marked.parse === "function" ? marked.parse(raw) : marked(raw);
+    if (typeof DOMPurify !== "undefined") {
+      return DOMPurify.sanitize(html, {
+        USE_PROFILES: { html: true },
+      });
+    }
+    return html;
+  }
+
   function renderChatThread() {
     if (!conversation.length) {
       els.chatThread.innerHTML =
@@ -312,8 +333,12 @@
           .map((src) => `<img src="${src}" alt="" />`)
           .join("");
         const meta = images ? `<div class="msg-meta">${images}</div>` : "";
+        const body =
+          role === "assistant" && !msg.pending
+            ? `<div class="md">${renderMarkdown(msg.display || "")}</div>`
+            : escapeHtml(msg.display || "");
         return `<div class="msg msg-${role}${err}${pending}">
-          <div class="msg-bubble">${escapeHtml(msg.display || "")}${meta}</div>
+          <div class="msg-bubble">${body}${meta}</div>
         </div>`;
       })
       .join("");
