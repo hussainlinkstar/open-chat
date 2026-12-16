@@ -102,6 +102,11 @@
           <span>Your prompt</span>
           <textarea id="chatPrompt" placeholder="Write your prompt…"></textarea>
         </label>
+        <div class="attach-bar">
+          <input type="file" id="chatFiles" multiple accept="image/*,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.log" hidden />
+          <button type="button" id="btnAttachChat" class="btn btn-secondary">Attach file</button>
+          <div id="chatAttachList" class="attach-list" aria-live="polite"></div>
+        </div>
         <div class="actions">
           <button type="button" id="btnSendChat" class="btn btn-primary">Send</button>
           <button type="button" id="btnSaveChat" class="btn btn-secondary" disabled>Save</button>
@@ -116,6 +121,11 @@
           <span>Video prompt</span>
           <textarea id="videoPrompt" placeholder="Describe the video…"></textarea>
         </label>
+        <div class="attach-bar">
+          <input type="file" id="videoFiles" accept="image/*" hidden />
+          <button type="button" id="btnAttachVideo" class="btn btn-secondary">Attach image</button>
+          <div id="videoAttachList" class="attach-list" aria-live="polite"></div>
+        </div>
         <div class="actions">
           <button type="button" id="btnCreateVideo" class="btn btn-primary">Create</button>
           <button type="button" id="btnCheckStatus" class="btn btn-secondary" disabled>Status</button>

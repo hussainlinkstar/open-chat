@@ -15,6 +15,9 @@
     chatTemp: $("chatTemp"),
     systemPrompt: $("systemPrompt"),
     chatPrompt: $("chatPrompt"),
+    chatFiles: $("chatFiles"),
+    btnAttachChat: $("btnAttachChat"),
+    chatAttachList: $("chatAttachList"),
     btnSendChat: $("btnSendChat"),
     btnSaveChat: $("btnSaveChat"),
     videoModel: $("videoModel"),
@@ -22,6 +25,9 @@
     videoResolution: $("videoResolution"),
     videoAspect: $("videoAspect"),
     videoPrompt: $("videoPrompt"),
+    videoFiles: $("videoFiles"),
+    btnAttachVideo: $("btnAttachVideo"),
+    videoAttachList: $("videoAttachList"),
     videoJobId: $("videoJobId"),
     btnCreateVideo: $("btnCreateVideo"),
     btnCheckStatus: $("btnCheckStatus"),
@@ -35,6 +41,107 @@
 
   let lastChatPayload = null;
   let lastVideoPayload = null;
+  let chatAttachments = [];
+  let videoAttachments = [];
+
+  const MAX_FILE_BYTES = 8 * 1024 * 1024;
+  const TEXT_EXT = /\.(txt|md|json|csv|js|ts|tsx|jsx|py|html|css|log|xml|yml|yaml)$/i;
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("Read failed"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readFileAsText(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("Read failed"));
+      reader.readAsText(file);
+    });
+  }
+
+  async function fileToAttachment(file) {
+    if (file.size > MAX_FILE_BYTES) {
+      throw new Error(`${file.name} is larger than 8MB`);
+    }
+    const isImage = file.type.startsWith("image/");
+    const isText = !isImage && (file.type.startsWith("text/") || TEXT_EXT.test(file.name));
+    if (isImage) {
+      const dataUrl = await readFileAsDataUrl(file);
+      return {
+        id: crypto.randomUUID(),
+        name: file.name,
+        type: file.type || "image/*",
+        kind: "image",
+        size: file.size,
+        dataUrl,
+      };
+    }
+    if (isText) {
+      const text = await readFileAsText(file);
+      return {
+        id: crypto.randomUUID(),
+        name: file.name,
+        type: file.type || "text/plain",
+        kind: "text",
+        size: file.size,
+        text,
+      };
+    }
+    throw new Error(`${file.name}: only images or text files are supported`);
+  }
+
+  function renderAttachList(container, items, onRemove) {
+    if (!items.length) {
+      container.innerHTML = "";
+      return;
+    }
+    container.innerHTML = items
+      .map((item) => {
+        const thumb =
+          item.kind === "image" && item.dataUrl
+            ? `<img src="${item.dataUrl}" alt="" />`
+            : "";
+        return `<div class="attach-chip" data-id="${item.id}">
+          ${thumb}
+          <span title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+          <button type="button" data-remove="${item.id}" aria-label="Remove">×</button>
+        </div>`;
+      })
+      .join("");
+
+    container.querySelectorAll("button[data-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => onRemove(btn.dataset.remove));
+    });
+  }
+
+  function buildChatUserContent(prompt, attachments) {
+    const images = attachments.filter((a) => a.kind === "image");
+    const texts = attachments.filter((a) => a.kind === "text");
+    let text = prompt;
+    if (texts.length) {
+      const blocks = texts
+        .map(
+          (t) =>
+            `\n\n--- Attached file: ${t.name} ---\n${String(t.text).slice(0, 80000)}`
+        )
+        .join("");
+      text += blocks;
+    }
+    if (!images.length) return text;
+    return [
+      { type: "text", text },
+      ...images.map((img) => ({
+        type: "image_url",
+        image_url: { url: img.dataUrl },
+      })),
+    ];
+  }
 
   function loadSettings() {
     const key = localStorage.getItem(STORAGE_KEY);
@@ -177,10 +284,57 @@
   els.apiKey.addEventListener("change", saveSettings);
   els.baseUrl.addEventListener("change", saveSettings);
 
+  els.btnAttachChat.addEventListener("click", () => els.chatFiles.click());
+  els.btnAttachVideo.addEventListener("click", () => els.videoFiles.click());
+
+  function removeChatAttach(id) {
+    chatAttachments = chatAttachments.filter((a) => a.id !== id);
+    renderAttachList(els.chatAttachList, chatAttachments, removeChatAttach);
+  }
+
+  function removeVideoAttach(id) {
+    videoAttachments = videoAttachments.filter((a) => a.id !== id);
+    renderAttachList(els.videoAttachList, videoAttachments, removeVideoAttach);
+  }
+
+  els.chatFiles.addEventListener("change", async () => {
+    const files = Array.from(els.chatFiles.files || []);
+    els.chatFiles.value = "";
+    for (const file of files) {
+      try {
+        const att = await fileToAttachment(file);
+        chatAttachments.push(att);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+    renderAttachList(els.chatAttachList, chatAttachments, removeChatAttach);
+  });
+
+  els.videoFiles.addEventListener("change", async () => {
+    const files = Array.from(els.videoFiles.files || []);
+    els.videoFiles.value = "";
+    // one reference image for video
+    videoAttachments = [];
+    for (const file of files.slice(0, 1)) {
+      try {
+        if (!file.type.startsWith("image/")) {
+          alert("Video attach supports images only.");
+          continue;
+        }
+        const att = await fileToAttachment(file);
+        videoAttachments.push(att);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+    renderAttachList(els.videoAttachList, videoAttachments, removeVideoAttach);
+  });
+
   els.btnSendChat.addEventListener("click", async () => {
     const prompt = els.chatPrompt.value.trim();
-    if (!prompt) {
-      alert("Enter a user prompt.");
+    if (!prompt && !chatAttachments.length) {
+      alert("Enter a prompt or attach a file.");
       return;
     }
 
@@ -190,6 +344,12 @@
     setResponse("…");
     showVideoLink(null);
 
+    const userContent = buildChatUserContent(
+      prompt || "Please review the attached file(s).",
+      chatAttachments
+    );
+    const attachNames = chatAttachments.map((a) => a.name);
+
     const payload = {
       model: els.chatModel.value.trim() || "openrouter/free",
       messages: [
@@ -198,7 +358,7 @@
           content:
             els.systemPrompt.value.trim() || "You are a helpful assistant.",
         },
-        { role: "user", content: prompt },
+        { role: "user", content: userContent },
       ],
       temperature: Number(els.chatTemp.value) || 0.7,
     };
@@ -222,12 +382,16 @@
       };
 
       setResponse(lastChatPayload.display);
-      setStatus("OK", "ok");
+      setStatus(
+        attachNames.length ? `OK · ${attachNames.length} file(s)` : "OK",
+        "ok"
+      );
       els.btnSaveChat.disabled = false;
 
       addHistory({
         type: "chat",
-        prompt,
+        prompt: prompt || "(attachment only)",
+        attachments: attachNames,
         model: payload.model,
         response: lastChatPayload.display,
         raw: data,
@@ -246,7 +410,8 @@
       els.btnSaveChat.disabled = false;
       addHistory({
         type: "chat",
-        prompt,
+        prompt: prompt || "(attachment only)",
+        attachments: attachNames,
         model: payload.model,
         response: detail,
         error: true,
@@ -314,6 +479,12 @@
       resolution: els.videoResolution.value,
       aspect_ratio: els.videoAspect.value,
     };
+
+    const refImage = videoAttachments.find((a) => a.kind === "image");
+    if (refImage?.dataUrl) {
+      payload.input_reference = refImage.dataUrl;
+      payload.image = refImage.dataUrl;
+    }
 
     try {
       const data = await apiFetch("/videos", {
