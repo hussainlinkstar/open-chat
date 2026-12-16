@@ -13,7 +13,8 @@
   --font: "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Code", Consolas, monospace;
   --left: 280px;
-  --right: min(380px, 32vw);
+  --right: 360px;
+  --splitter: 6px;
 }
 
 *,
@@ -35,18 +36,10 @@ body {
 
 .shell {
   display: grid;
-  grid-template-columns: var(--left) 1fr var(--right);
+  grid-template-columns: var(--left) var(--splitter) 1fr var(--splitter) var(--right);
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-}
-
-.shell.mode-chat {
-  grid-template-columns: var(--left) 1fr;
-}
-
-.shell.mode-chat .col-response {
-  display: none;
 }
 
 .col {
@@ -57,10 +50,47 @@ body {
   overflow: hidden;
 }
 
+.splitter {
+  position: relative;
+  width: var(--splitter);
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--border);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 5;
+}
+
+.splitter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  right: -4px;
+}
+
+.splitter:hover,
+.splitter:focus-visible,
+.shell.is-resizing .splitter.active {
+  background: var(--accent);
+  outline: none;
+}
+
+.shell.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.shell.is-resizing * {
+  cursor: col-resize !important;
+}
+
 /* —— Left config —— */
 .col-config {
   background: var(--surface);
-  border-right: 1px solid var(--border);
   padding: 14px 12px;
 }
 
@@ -672,7 +702,6 @@ body {
 /* —— Right response —— */
 .col-response {
   background: var(--surface);
-  border-left: 1px solid var(--border);
   padding: 16px 14px;
 }
 
@@ -822,13 +851,15 @@ body {
     min-height: 100dvh;
   }
 
+  .splitter {
+    display: none;
+  }
+
   .col-config {
-    border-right: none;
     border-bottom: 1px solid var(--border);
   }
 
   .col-response {
-    border-left: none;
     border-top: 1px solid var(--border);
   }
 

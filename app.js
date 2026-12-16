@@ -2,6 +2,15 @@
   const STORAGE_KEY = "openchat_api_key";
   const STORAGE_BASE = "openchat_base_url";
   const STORAGE_HISTORY = "openchat_history";
+  const STORAGE_LEFT = "openchat_left_w";
+  const STORAGE_RIGHT = "openchat_right_w";
+  const MIN_LEFT = 180;
+  const MAX_LEFT = 520;
+  const MIN_RIGHT = 220;
+  const MAX_RIGHT = 700;
+  const MIN_CENTER = 280;
+  const DEFAULT_LEFT = 280;
+  const DEFAULT_RIGHT = 360;
 
   const $ = (id) => document.getElementById(id);
 
@@ -270,11 +279,135 @@
     return parts;
   }
 
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function applyPanelWidths(leftPx, rightPx) {
+    const shell = els.shell;
+    const total = shell.clientWidth || window.innerWidth;
+    const splitters = 12;
+    let left = clamp(Math.round(leftPx), MIN_LEFT, MAX_LEFT);
+    let right = clamp(Math.round(rightPx), MIN_RIGHT, MAX_RIGHT);
+    const maxSide = Math.max(MIN_CENTER, total - splitters - MIN_CENTER);
+    if (left + right > maxSide) {
+      const scale = maxSide / (left + right);
+      left = Math.max(MIN_LEFT, Math.floor(left * scale));
+      right = Math.max(MIN_RIGHT, Math.floor(right * scale));
+    }
+    shell.style.setProperty("--left", `${left}px`);
+    shell.style.setProperty("--right", `${right}px`);
+    return { left, right };
+  }
+
+  function savePanelWidths() {
+    const left = parseInt(getComputedStyle(els.shell).getPropertyValue("--left"), 10);
+    const right = parseInt(getComputedStyle(els.shell).getPropertyValue("--right"), 10);
+    if (!Number.isNaN(left)) localStorage.setItem(STORAGE_LEFT, String(left));
+    if (!Number.isNaN(right)) localStorage.setItem(STORAGE_RIGHT, String(right));
+  }
+
+  function loadPanelWidths() {
+    const left = parseInt(localStorage.getItem(STORAGE_LEFT) || DEFAULT_LEFT, 10);
+    const right = parseInt(localStorage.getItem(STORAGE_RIGHT) || DEFAULT_RIGHT, 10);
+    applyPanelWidths(
+      Number.isNaN(left) ? DEFAULT_LEFT : left,
+      Number.isNaN(right) ? DEFAULT_RIGHT : right
+    );
+  }
+
+  function initPanelResize() {
+    const splitLeft = $("splitLeft");
+    const splitRight = $("splitRight");
+    if (!splitLeft || !splitRight) return;
+
+    let dragging = null;
+
+    function onPointerDown(e, side) {
+      e.preventDefault();
+      const handle = side === "left" ? splitLeft : splitRight;
+      dragging = {
+        side,
+        startX: e.clientX,
+        startLeft: parseInt(getComputedStyle(els.shell).getPropertyValue("--left"), 10) || DEFAULT_LEFT,
+        startRight: parseInt(getComputedStyle(els.shell).getPropertyValue("--right"), 10) || DEFAULT_RIGHT,
+      };
+      els.shell.classList.add("is-resizing");
+      handle.classList.add("active");
+      handle.setPointerCapture?.(e.pointerId);
+    }
+
+    function onPointerMove(e) {
+      if (!dragging) return;
+      const dx = e.clientX - dragging.startX;
+      if (dragging.side === "left") {
+        applyPanelWidths(dragging.startLeft + dx, dragging.startRight);
+      } else {
+        applyPanelWidths(dragging.startLeft, dragging.startRight - dx);
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!dragging) return;
+      splitLeft.classList.remove("active");
+      splitRight.classList.remove("active");
+      els.shell.classList.remove("is-resizing");
+      dragging = null;
+      savePanelWidths();
+    }
+
+    splitLeft.addEventListener("pointerdown", (e) => onPointerDown(e, "left"));
+    splitRight.addEventListener("pointerdown", (e) => onPointerDown(e, "right"));
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+
+    function onKeyResize(e, side) {
+      const step = e.shiftKey ? 40 : 16;
+      const left = parseInt(getComputedStyle(els.shell).getPropertyValue("--left"), 10) || DEFAULT_LEFT;
+      const right = parseInt(getComputedStyle(els.shell).getPropertyValue("--right"), 10) || DEFAULT_RIGHT;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (side === "left") applyPanelWidths(left - step, right);
+        else applyPanelWidths(left, right + step);
+        savePanelWidths();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (side === "left") applyPanelWidths(left + step, right);
+        else applyPanelWidths(left, right - step);
+        savePanelWidths();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        applyPanelWidths(DEFAULT_LEFT, DEFAULT_RIGHT);
+        savePanelWidths();
+      }
+    }
+
+    splitLeft.addEventListener("keydown", (e) => onKeyResize(e, "left"));
+    splitRight.addEventListener("keydown", (e) => onKeyResize(e, "right"));
+
+    splitLeft.addEventListener("dblclick", () => {
+      applyPanelWidths(DEFAULT_LEFT, parseInt(getComputedStyle(els.shell).getPropertyValue("--right"), 10) || DEFAULT_RIGHT);
+      savePanelWidths();
+    });
+    splitRight.addEventListener("dblclick", () => {
+      applyPanelWidths(parseInt(getComputedStyle(els.shell).getPropertyValue("--left"), 10) || DEFAULT_LEFT, DEFAULT_RIGHT);
+      savePanelWidths();
+    });
+
+    window.addEventListener("resize", () => {
+      const left = parseInt(getComputedStyle(els.shell).getPropertyValue("--left"), 10) || DEFAULT_LEFT;
+      const right = parseInt(getComputedStyle(els.shell).getPropertyValue("--right"), 10) || DEFAULT_RIGHT;
+      applyPanelWidths(left, right);
+    });
+  }
+
   function loadSettings() {
     const key = localStorage.getItem(STORAGE_KEY);
     const baseUrl = localStorage.getItem(STORAGE_BASE);
     if (key) els.apiKey.value = key;
     if (baseUrl) els.baseUrl.value = baseUrl;
+    loadPanelWidths();
   }
 
   function saveSettings() {
@@ -1006,6 +1139,7 @@
   }
 
   loadSettings();
+  initPanelResize();
   setMode("chat");
   els.btnCheckStatus.disabled = !els.videoJobId.value.trim();
 })();
