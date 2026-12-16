@@ -1279,10 +1279,10 @@
             ${preview ? `<p class="hist-prompt">${escapeHtml(preview)}</p>` : ""}
             <pre class="hist-response">${escapeHtml(resp)}</pre>
             <div class="hist-actions">
-              <button type="button" class="btn btn-ghost btn-sm" data-action="view" data-id="${item.id}">
+              <button type="button" class="btn btn-sm btn-view" data-action="view" data-id="${item.id}">
                 <svg class="icon"><use href="#i-eye"></use></svg> View
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" data-action="delete" data-id="${item.id}">
+              <button type="button" class="btn btn-sm btn-delete" data-action="delete" data-id="${item.id}">
                 <svg class="icon"><use href="#i-trash"></use></svg> Delete
               </button>
             </div>
