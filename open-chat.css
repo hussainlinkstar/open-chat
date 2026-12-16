@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
 
-:root {
+:root,
+[data-theme="dark"] {
   --bg: #0b0d10;
   --surface: #111418;
   --surface-2: #171b21;
@@ -9,11 +10,13 @@
   --text: #eceff3;
   --muted: #8b929c;
   --accent: #5b8def;
-  --accent-soft: #5b8def22;
+  --accent-soft: #5b8def33;
+  --accent-glow: #5b8def66;
   --accent-hover: #4a7de0;
   --ok: #3dba84;
   --error: #e06c75;
   --pending: #c9a227;
+  --glow-spot: radial-gradient(900px 420px at 12% -8%, #5b8def18, transparent 55%);
   --font: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", Consolas, monospace;
   --left: 240px;
@@ -21,6 +24,24 @@
   --splitter: 4px;
   --radius: 6px;
   --radius-sm: 4px;
+}
+
+[data-theme="light"] {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --border: #d9dee7;
+  --border-strong: #c5ccd8;
+  --text: #1a2030;
+  --muted: #667085;
+  --accent: #3b6fd9;
+  --accent-soft: #3b6fd926;
+  --accent-glow: #3b6fd955;
+  --accent-hover: #2f5fc4;
+  --ok: #1f9d66;
+  --error: #d1435b;
+  --pending: #b8860b;
+  --glow-spot: radial-gradient(900px 420px at 12% -8%, #3b6fd918, transparent 55%);
 }
 
 *,
@@ -40,6 +61,36 @@ body {
   line-height: 1.4;
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
+  transition: background 0.2s, color 0.2s;
+}
+
+.svg-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+
+.btn .icon,
+.mode-btn .icon,
+.panel-head h2 .icon,
+.block h2 .icon,
+.field span .icon,
+.video-link .icon,
+.chat-empty .icon {
+  margin-right: 0.35em;
+}
+
+.btn-icon .icon {
+  margin-right: 0;
 }
 
 .shell {
@@ -48,6 +99,7 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  background: var(--glow-spot), var(--bg);
 }
 
 .col {
@@ -101,6 +153,35 @@ body {
   margin-bottom: 10px;
 }
 
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-glow);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand-mark .icon {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.brand-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .brand h1 {
   margin: 0;
   font-size: 0.95rem;
@@ -113,6 +194,28 @@ body {
   font-size: 0.7rem;
   color: var(--muted);
   font-weight: 400;
+}
+
+.glow-soft {
+  box-shadow: 0 0 16px var(--accent-soft), 0 0 2px var(--accent-glow);
+}
+
+.glow-icon {
+  color: var(--accent);
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+}
+
+.glow-btn {
+  box-shadow: 0 0 0 1px var(--accent-glow), 0 0 18px var(--accent-soft);
+}
+
+.glow-btn:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 22px var(--accent-glow);
+}
+
+.glow-hover:hover {
+  box-shadow: 0 0 14px var(--accent-soft);
+  color: var(--accent);
 }
 
 .mode-switch {
@@ -131,12 +234,20 @@ body {
   border: none;
   background: transparent;
   color: var(--muted);
-  padding: 5px 2px;
+  padding: 6px 2px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.mode-btn .icon {
+  margin-right: 0.3em;
 }
 
 .mode-btn:hover {
@@ -144,9 +255,9 @@ body {
 }
 
 .mode-btn.active {
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-glow), 0 0 12px var(--accent-soft);
 }
 
 .config-scroll {
@@ -173,6 +284,14 @@ body {
   letter-spacing: 0.08em;
   color: var(--muted);
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.block h2 .icon {
+  color: var(--accent);
+  opacity: 0.9;
 }
 
 .block-actions {
@@ -200,6 +319,13 @@ body {
   font-size: 0.68rem;
   font-weight: 500;
   color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+}
+
+.field span .icon {
+  opacity: 0.85;
 }
 
 .field input,
@@ -273,6 +399,8 @@ body {
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
 }
 
 .panel-head-actions {
@@ -317,6 +445,15 @@ body {
   color: var(--muted);
   font-size: 0.8rem;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+}
+
+.chat-empty .icon {
+  color: var(--accent);
+  filter: drop-shadow(0 0 8px var(--accent-glow));
 }
 
 .msg {
@@ -351,9 +488,10 @@ body {
 
 .msg-assistant .msg-bubble {
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--accent-glow);
   border-bottom-right-radius: 3px;
   color: var(--text);
+  box-shadow: 0 0 18px var(--accent-soft);
 }
 
 .msg-assistant.msg-error .msg-bubble {
@@ -605,7 +743,36 @@ body {
   font-weight: 500;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background 0.1s, border-color 0.1s, color 0.1s;
+  transition: background 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  border-radius: var(--radius);
+}
+
+.btn-icon:hover {
+  color: var(--accent);
+  border-color: var(--accent-glow);
+}
+
+[data-theme="dark"] .icon-theme-light,
+[data-theme="light"] .icon-theme-dark {
+  display: none;
+}
+
+[data-theme="light"] .icon-theme-light,
+[data-theme="dark"] .icon-theme-dark {
+  display: inline-block;
 }
 
 .btn:disabled {
@@ -760,6 +927,7 @@ body {
   word-break: break-word;
   overflow: auto;
   color: var(--text);
+  box-shadow: inset 0 0 28px var(--accent-soft);
 }
 
 .response-box.md > *:first-child {
@@ -857,6 +1025,13 @@ body {
   color: var(--accent);
   font-weight: 500;
   font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.video-link a:hover {
+  text-shadow: 0 0 10px var(--accent-glow);
 }
 
 @media (max-width: 900px) {

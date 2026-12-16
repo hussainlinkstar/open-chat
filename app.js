@@ -4,6 +4,7 @@
   const STORAGE_HISTORY = "openchat_history";
   const STORAGE_LEFT = "openchat_left_w";
   const STORAGE_RIGHT = "openchat_right_w";
+  const STORAGE_THEME = "openchat_theme";
   const MIN_LEFT = 160;
   const MAX_LEFT = 480;
   const MIN_RIGHT = 200;
@@ -19,6 +20,7 @@
     apiKey: $("apiKey"),
     baseUrl: $("baseUrl"),
     btnToggleToken: $("btnToggleToken"),
+    btnTheme: $("btnTheme"),
     btnDownloadLog: $("btnDownloadLog"),
     btnClearHistory: $("btnClearHistory"),
     chatModel: $("chatModel"),
@@ -402,11 +404,27 @@
     });
   }
 
+  function applyTheme(theme) {
+    const next = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(STORAGE_THEME, next);
+    if (els.btnTheme) {
+      els.btnTheme.title =
+        next === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      els.btnTheme.setAttribute(
+        "aria-label",
+        next === "dark" ? "Switch to light theme" : "Switch to dark theme"
+      );
+    }
+  }
+
   function loadSettings() {
     const key = localStorage.getItem(STORAGE_KEY);
     const baseUrl = localStorage.getItem(STORAGE_BASE);
     if (key) els.apiKey.value = key;
     if (baseUrl) els.baseUrl.value = baseUrl;
+    const savedTheme = localStorage.getItem(STORAGE_THEME);
+    applyTheme(savedTheme || "dark");
     loadPanelWidths();
   }
 
@@ -593,7 +611,7 @@
   function renderChatThread() {
     if (!conversation.length) {
       els.chatThread.innerHTML =
-        '<p class="chat-empty">Send a message to start</p>';
+        '<p class="chat-empty"><svg class="icon"><use href="#i-spark"></use></svg> Send a message to start</p>';
       return;
     }
 
@@ -623,10 +641,28 @@
     btn.addEventListener("click", () => setMode(btn.dataset.mode));
   });
 
+  if (els.btnTheme) {
+    els.btnTheme.addEventListener("click", () => {
+      const current =
+        document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+
   els.btnToggleToken.addEventListener("click", () => {
     const show = els.apiKey.type === "password";
     els.apiKey.type = show ? "text" : "password";
-    els.btnToggleToken.textContent = show ? "Hide" : "Show";
+    const eye = els.btnToggleToken.querySelector(".icon-eye");
+    const eyeOff = els.btnToggleToken.querySelector(".icon-eye-off");
+    if (eye && eyeOff) {
+      eye.hidden = show;
+      eyeOff.hidden = !show;
+    }
+    els.btnToggleToken.title = show ? "Hide token" : "Show token";
+    els.btnToggleToken.setAttribute(
+      "aria-label",
+      show ? "Hide token" : "Show token"
+    );
   });
 
   els.apiKey.addEventListener("change", saveSettings);
