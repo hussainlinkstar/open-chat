@@ -24,6 +24,9 @@
   --splitter: 4px;
   --radius: 6px;
   --radius-sm: 4px;
+  --scroll-track: transparent;
+  --scroll-thumb: #3a4250;
+  --scroll-thumb-hover: #5b8def99;
 }
 
 [data-theme="light"] {
@@ -42,6 +45,9 @@
   --error: #d1435b;
   --pending: #b8860b;
   --glow-spot: radial-gradient(900px 420px at 12% -8%, #3b6fd918, transparent 55%);
+  --scroll-track: transparent;
+  --scroll-thumb: #c5ccd8;
+  --scroll-thumb-hover: #3b6fd9aa;
 }
 
 *,
@@ -62,6 +68,42 @@ body {
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
   transition: background 0.2s, color 0.2s;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+/* Slim themed scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 32px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .svg-sprite {
