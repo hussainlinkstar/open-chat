@@ -1,0 +1,43 @@
+@apiKey=sk-or-v1-YOUR_KEY_HERE
+@baseUrl=https://openrouter.ai/api/v1
+
+### 1. Video Generate Karein (Submit)
+# @name createVideo
+POST {{baseUrl}}/videos
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "model": "google/veo-3.1-lite",
+  "prompt": "A futuristic electric scooter riding on a rainy street at night, cinematic lighting",
+  "duration": 1,
+  "resolution": "720p",
+  "aspect_ratio": "16:9"
+}
+
+### 2. Status Check aur Download Link Hasil Karein
+@jobId = {{createVideo.response.body.id}}
+
+GET {{baseUrl}}/videos/{{jobId}}
+Authorization: Bearer {{apiKey}}
+
+
+### Simple Chat Completion
+POST {{baseUrl}}/chat/completions
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "model": "openrouter/free",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a helpful assistant."
+    },
+    {
+      "role": "user",
+      "content": "2+2?"
+    }
+  ],
+  "temperature": 0.7
+}

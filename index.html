@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Chat — OpenRouter</title>
+  <link rel="stylesheet" href="open-chat.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- LEFT: Config -->
+    <aside class="col col-config">
+      <div class="brand">
+        <h1>Open Chat</h1>
+        <p>OpenRouter</p>
+      </div>
+
+      <div class="mode-switch" role="tablist">
+        <button type="button" class="mode-btn active" data-mode="chat">Chat</button>
+        <button type="button" class="mode-btn" data-mode="video">Video</button>
+        <button type="button" class="mode-btn" data-mode="history">History</button>
+      </div>
+
+      <div class="config-scroll">
+        <section class="block">
+          <h2>API</h2>
+          <label class="field">
+            <span>Token</span>
+            <div class="token-row">
+              <input type="password" id="apiKey" placeholder="sk-or-v1-..." autocomplete="off" />
+              <button type="button" id="btnToggleToken" class="btn btn-ghost btn-sm">Show</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Base URL</span>
+            <input type="text" id="baseUrl" value="https://openrouter.ai/api/v1" />
+          </label>
+        </section>
+
+        <section class="block" data-config="chat">
+          <h2>Chat config</h2>
+          <label class="field">
+            <span>Model</span>
+            <input type="text" id="chatModel" value="openrouter/free" />
+          </label>
+          <label class="field">
+            <span>Temperature</span>
+            <input type="number" id="chatTemp" min="0" max="2" step="0.1" value="0.7" />
+          </label>
+          <label class="field">
+            <span>System prompt</span>
+            <textarea id="systemPrompt" rows="3">You are a helpful assistant.</textarea>
+          </label>
+        </section>
+
+        <section class="block" data-config="video" hidden>
+          <h2>Video config</h2>
+          <label class="field">
+            <span>Model</span>
+            <input type="text" id="videoModel" value="google/veo-3.1-lite" />
+          </label>
+          <label class="field">
+            <span>Duration</span>
+            <input type="number" id="videoDuration" min="1" max="15" value="1" />
+          </label>
+          <label class="field">
+            <span>Resolution</span>
+            <select id="videoResolution">
+              <option value="720p" selected>720p</option>
+              <option value="480p">480p</option>
+              <option value="1080p">1080p</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Aspect</span>
+            <select id="videoAspect">
+              <option value="16:9" selected>16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="1:1">1:1</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Job ID</span>
+            <input type="text" id="videoJobId" placeholder="After create…" />
+          </label>
+        </section>
+
+        <section class="block block-actions">
+          <button type="button" id="btnDownloadLog" class="btn btn-secondary btn-block">Download history.log</button>
+          <button type="button" id="btnClearHistory" class="btn btn-ghost btn-block">Clear history</button>
+        </section>
+      </div>
+    </aside>
+
+    <!-- CENTER: Prompt / chat -->
+    <main class="col col-center">
+      <div id="panel-chat" class="center-panel active">
+        <header class="panel-head">
+          <h2>Chat</h2>
+        </header>
+        <label class="field field-grow">
+          <span>Your prompt</span>
+          <textarea id="chatPrompt" placeholder="Write your prompt…"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="btnSendChat" class="btn btn-primary">Send</button>
+          <button type="button" id="btnSaveChat" class="btn btn-secondary" disabled>Save</button>
+        </div>
+      </div>
+
+      <div id="panel-video" class="center-panel" hidden>
+        <header class="panel-head">
+          <h2>Video</h2>
+        </header>
+        <label class="field field-grow">
+          <span>Video prompt</span>
+          <textarea id="videoPrompt" placeholder="Describe the video…"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="btnCreateVideo" class="btn btn-primary">Create</button>
+          <button type="button" id="btnCheckStatus" class="btn btn-secondary" disabled>Status</button>
+          <button type="button" id="btnSaveVideo" class="btn btn-secondary" disabled>Save</button>
+        </div>
+      </div>
+
+      <div id="panel-history" class="center-panel" hidden>
+        <header class="panel-head">
+          <h2>History</h2>
+        </header>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </main>
+
+    <!-- RIGHT: Response -->
+    <aside class="col col-response">
+      <header class="panel-head">
+        <h2>Response</h2>
+        <span id="responseStatus" class="status"></span>
+      </header>
+      <pre id="responseBox" class="response-box" aria-live="polite">—</pre>
+      <div id="videoLinkWrap" class="video-link" hidden>
+        <a id="videoDownloadLink" href="#" target="_blank" rel="noopener">Open / download video</a>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
